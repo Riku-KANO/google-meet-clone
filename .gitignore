@@ -1,0 +1,52 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# Node / SvelteKit
+node_modules/
+.pnpm-store/
+.npm/
+.svelte-kit/
+.vercel/
+.netlify/
+dist/
+build/
+coverage/
+.storybook-out/
+playwright-report/
+test-results/
+
+# TypeScript cache
+*.tsbuildinfo
+
+# Go
+*.test
+*.out
+coverage.out
+bin/
+
+# Project-specific generated binaries
+servers/api/api_server
+
+# Terraform (if used under infra)
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# Docker / local volumes
+*.pid
