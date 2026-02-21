@@ -1,26 +1,29 @@
 <script lang="ts">
-	import { createEventDispatcher } from 'svelte';
 	import { Mic, MicOff, Video, VideoOff, Settings } from 'lucide-svelte';
 	import * as m from '$lib/paraglide/messages';
 
-	let {
-		micEnabled = $bindable(true),
-		cameraEnabled = $bindable(true)
-	}: {
+	interface Props {
 		micEnabled?: boolean;
 		cameraEnabled?: boolean;
-	} = $props();
+		onMicToggle?: (enabled: boolean) => void;
+		onCameraToggle?: (enabled: boolean) => void;
+	}
 
-	const dispatch = createEventDispatcher();
+	let {
+		micEnabled = $bindable(true),
+		cameraEnabled = $bindable(true),
+		onMicToggle,
+		onCameraToggle
+	}: Props = $props();
 
 	function toggleMic() {
 		micEnabled = !micEnabled;
-		dispatch('micToggle', micEnabled);
+		if (onMicToggle) onMicToggle(micEnabled);
 	}
 
 	function toggleCamera() {
 		cameraEnabled = !cameraEnabled;
-		dispatch('cameraToggle', cameraEnabled);
+		if (onCameraToggle) onCameraToggle(cameraEnabled);
 	}
 </script>
 
@@ -59,6 +62,7 @@
 		type="button"
 		class="flex h-12 w-12 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700 transition-colors hover:bg-gray-100"
 		aria-label={m.device_settings()}
+		onclick={() => alert('Device settings not implemented yet.')}
 	>
 		<Settings class="h-5 w-5" />
 	</button>

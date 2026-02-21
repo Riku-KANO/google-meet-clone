@@ -9,14 +9,20 @@
 	import { goto } from '$app/navigation';
 	import * as m from '$lib/paraglide/messages';
 	import { baseLocale, getLocale } from '$lib/paraglide/runtime';
+	import { format } from 'date-fns';
+	import { enUS, ja } from 'date-fns/locale';
 
-	let { data }: { data: PageData } = $props();
+	interface Props {
+		data: PageData;
+	}
+
+	let { data }: Props = $props();
 
 	const LIVEKIT_URL = 'ws://127.0.0.1:7880';
 
 	// Pre-Join State
 	let stream: MediaStream | null = $state(null);
-	let videoElement = $state(null);
+	let videoElement: HTMLVideoElement | null = $state(null);
 	let micEnabled = $state(true);
 	let cameraEnabled = $state(true);
 
@@ -30,8 +36,9 @@
 	let isConnecting = $state(false);
 	let joinError = $state('');
 	let room: Room | null = $state(null);
-	let remoteVideoContainer = $state(null);
-	let remoteAudioContainer = $state(null);
+	let localVideoContainer: HTMLDivElement | null = $state(null);
+	let remoteVideoContainer: HTMLDivElement | null = $state(null);
+	let remoteAudioContainer: HTMLDivElement | null = $state(null);
 
 	let locale = $state(baseLocale);
 
@@ -40,19 +47,19 @@
 	let isScheduled = $derived(data.meeting && data.meeting.status === 'scheduled');
 	let meetingTitle = $derived(data.meeting?.title || m.meeting_default_title());
 	let pageTitle = $derived(m.meeting_page_title({ title: meetingTitle, appName: m.app_name() }));
-	let scheduledDate = $derived(
-		data.meeting?.startsAt
-			? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-					new Date(data.meeting.startsAt)
-				)
-			: ''
-	);
-
 	try {
 		locale = getLocale();
 	} catch {
 		locale = baseLocale;
 	}
+
+	const dfnsLocale = $derived(locale === 'ja' ? ja : enUS);
+
+	let scheduledDate = $derived(
+		data.meeting?.startsAt
+			? format(new Date(data.meeting.startsAt), 'PP p', { locale: dfnsLocale })
+			: ''
+	);
 
 	onMount(async () => {
 		if (data.error || isEnded) {
@@ -95,23 +102,35 @@
 		}
 	}
 
-	async function handleMicToggle(e: CustomEvent<boolean>) {
-		micEnabled = e.detail;
+	async function handleMicToggle(enabled: boolean) {
+		micEnabled = enabled;
 		if (joined) return; // handled by LiveKit SDK once joined
 
 		if (stream) {
-			stream.getAudioTracks().forEach((t) => (t.enabled = micEnabled));
+			const audioTracks = stream.getAudioTracks();
+			if (audioTracks.length > 0) {
+				audioTracks.forEach((t) => (t.enabled = micEnabled));
+			} else if (micEnabled) {
+				stopLocalMedia();
+				await initLocalMedia();
+			}
 		} else if (micEnabled) {
 			await initLocalMedia();
 		}
 	}
 
-	async function handleCameraToggle(e: CustomEvent<boolean>) {
-		cameraEnabled = e.detail;
+	async function handleCameraToggle(enabled: boolean) {
+		cameraEnabled = enabled;
 		if (joined) return;
 
 		if (stream) {
-			stream.getVideoTracks().forEach((t) => (t.enabled = cameraEnabled));
+			const videoTracks = stream.getVideoTracks();
+			if (videoTracks.length > 0) {
+				videoTracks.forEach((t) => (t.enabled = cameraEnabled));
+			} else if (cameraEnabled) {
+				stopLocalMedia();
+				await initLocalMedia();
+			}
 		} else if (cameraEnabled) {
 			await initLocalMedia();
 		}
@@ -122,7 +141,7 @@
 		joinError = '';
 		try {
 			const res = await joinMeeting(data.meetingId, {
-				displayName: displayName.trim() || undefined,
+				displayName: displayName.trim(),
 				hostToken: hostToken.trim() || undefined
 			});
 
@@ -137,18 +156,45 @@
 
 			room.on(RoomEvent.TrackSubscribed, (track) => {
 				if (track.kind === 'video') {
-					if (remoteVideoContainer) track.attach(remoteVideoContainer);
+					if (remoteVideoContainer) {
+						const el = track.attach();
+						// eslint-disable-next-line svelte/no-dom-manipulating
+						remoteVideoContainer.appendChild(el);
+					}
 				} else if (track.kind === 'audio') {
-					if (remoteAudioContainer) track.attach(remoteAudioContainer);
+					if (remoteAudioContainer) {
+						const el = track.attach();
+						// eslint-disable-next-line svelte/no-dom-manipulating
+						remoteAudioContainer.appendChild(el);
+					}
+				}
+			});
+
+			await room.connect(LIVEKIT_URL, livekitToken);
+			await room.localParticipant.enableCameraAndMicrophone();
+
+			// Attach local video track
+			if (room.localParticipant.videoTrackPublications.size > 0) {
+				room.localParticipant.videoTrackPublications.forEach((publication) => {
+					if (publication.track && localVideoContainer) {
+						const el = publication.track.attach();
+						// eslint-disable-next-line svelte/no-dom-manipulating
+						localVideoContainer.appendChild(el);
+					}
+				});
+			}
+
+			room.on(RoomEvent.LocalTrackPublished, (publication) => {
+				if (publication.track?.kind === 'video' && localVideoContainer) {
+					const el = publication.track.attach();
+					// eslint-disable-next-line svelte/no-dom-manipulating
+					localVideoContainer.appendChild(el);
 				}
 			});
 
 			room.on(RoomEvent.Disconnected, () => {
 				handleDisconnect();
 			});
-
-			await room.connect(LIVEKIT_URL, livekitToken);
-			await room.localParticipant.enableCameraAndMicrophone();
 
 			joined = true;
 		} catch (e: unknown) {
@@ -189,7 +235,7 @@
 			>
 				<h2 class="mb-4 text-2xl font-bold text-red-400">{m.error_title()}</h2>
 				<p class="text-gray-300">{data.error}</p>
-				<Button class="mt-6" onClick={() => void goto('/')}>{m.go_home()}</Button>
+				<Button className="mt-6" onClick={() => void goto('/')}>{m.go_home()}</Button>
 			</div>
 		{:else if isEnded}
 			<!-- Redirect happens in onMount, but just in case -->
@@ -199,7 +245,7 @@
 				<h2 class="mb-4 text-2xl font-bold">{m.meeting_not_started()}</h2>
 				<p class="text-gray-300">{m.meeting_scheduled_for({ date: scheduledDate })}</p>
 				<p class="mt-4 text-sm text-gray-400">{m.meeting_join_window()}</p>
-				<Button class="mt-6" onClick={() => void goto('/')}>{m.go_home()}</Button>
+				<Button className="mt-6" onClick={() => void goto('/')}>{m.go_home()}</Button>
 			</div>
 		{:else if !joined}
 			<!-- Pre-Join Screen -->
@@ -210,17 +256,18 @@
 				<div
 					class="relative flex aspect-video max-h-[70vh] flex-col items-center justify-center overflow-hidden rounded-xl bg-[#3c4043] shadow-2xl"
 				>
-					{#if cameraEnabled}
-						<video
-							bind:this={videoElement}
-							class="h-full w-full scale-x-[-1] transform object-cover"
-							autoPlay
-							playsInline
-							muted
-						></video>
-					{:else}
+					<video
+						bind:this={videoElement}
+						class="h-full w-full scale-x-[-1] transform object-cover {cameraEnabled
+							? ''
+							: 'hidden'}"
+						autoPlay
+						playsInline
+						muted
+					></video>
+					{#if !cameraEnabled}
 						<div
-							class="flex h-32 w-32 items-center justify-center rounded-full bg-indigo-500 text-4xl font-semibold shadow-inner"
+							class="absolute flex h-32 w-32 items-center justify-center rounded-full bg-indigo-500 text-4xl font-semibold shadow-inner"
 						>
 							{displayName ? displayName.charAt(0).toUpperCase() : m.guest_initial()}
 						</div>
@@ -228,10 +275,10 @@
 
 					<div class="absolute bottom-6 left-1/2 -translate-x-1/2 transform">
 						<DeviceControl
-							{micEnabled}
-							{cameraEnabled}
-							on:micToggle={handleMicToggle}
-							on:cameraToggle={handleCameraToggle}
+							bind:micEnabled
+							bind:cameraEnabled
+							onMicToggle={handleMicToggle}
+							onCameraToggle={handleCameraToggle}
 						/>
 					</div>
 				</div>
@@ -241,7 +288,7 @@
 					class="flex flex-col items-center justify-center text-center lg:items-start lg:text-left"
 				>
 					<h1 class="mb-8 text-3xl font-normal" data-testid="meeting-title">
-						{data.meeting.title || m.ready_to_join()}
+						{data.meeting?.title || m.ready_to_join()}
 					</h1>
 
 					<div class="w-full max-w-sm space-y-6">
@@ -323,12 +370,27 @@
 				</div>
 			</div>
 		{:else}
-			<!-- Active LiveKit Room -->
 			<div class="absolute inset-0 flex h-full w-full flex-col bg-black text-white">
 				<div class="grid flex-grow grid-cols-2 gap-4 p-4">
 					<div
+						bind:this={localVideoContainer}
+						class="flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-gray-600 bg-gray-800"
+					>
+						<!-- Local Video Attached Here -->
+						{#if !cameraEnabled}
+							<div
+								class="flex h-32 w-32 items-center justify-center rounded-full bg-indigo-500 text-4xl font-semibold shadow-inner"
+							>
+								{displayName ? displayName.charAt(0).toUpperCase() : m.guest_initial()}
+							</div>
+						{/if}
+						<div class="absolute bottom-4 rounded bg-black/50 px-2 py-1 text-sm text-white">
+							You
+						</div>
+					</div>
+					<div
 						bind:this={remoteVideoContainer}
-						class="flex h-full w-full items-center justify-center border border-gray-600 bg-gray-800"
+						class="flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-gray-600 bg-gray-800"
 					>
 						<!-- Remote Videos Attached Here -->
 						<p class="absolute text-sm text-gray-500">{m.remote_participants()}</p>

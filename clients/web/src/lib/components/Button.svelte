@@ -1,15 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	const {
-		type = 'button',
-		variant = 'primary',
-		size = 'md',
-		disabled = false,
-		className = '',
-		onClick,
-		children
-	}: {
+	interface Props {
 		type?: 'button' | 'submit' | 'reset';
 		variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
 		size?: 'sm' | 'md' | 'lg';
@@ -17,7 +9,19 @@
 		className?: string;
 		onClick?: () => void;
 		children?: Snippet;
-	} = $props();
+		[key: string]: any;
+	}
+
+	const {
+		type = 'button',
+		variant = 'primary',
+		size = 'md',
+		disabled = false,
+		className = '',
+		onClick,
+		children,
+		...rest
+	}: Props = $props();
 
 	const baseClasses =
 		'inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:pointer-events-none disabled:opacity-50';
@@ -45,6 +49,7 @@
 	class="{baseClasses} {variantClasses} {sizeClasses} {className}"
 	{disabled}
 	onclick={onClick}
+	{...rest}
 >
 	{@render children?.()}
 </button>

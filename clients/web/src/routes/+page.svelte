@@ -4,9 +4,11 @@
 	import Modal from '$lib/components/Modal.svelte';
 	import Input from '$lib/components/Input.svelte';
 	import { createMeeting } from '$lib/api';
+	import { goto } from '$app/navigation';
 	import { Video, CalendarDays, Copy, Check } from 'lucide-svelte';
 	import * as m from '$lib/paraglide/messages';
 	import { SvelteDate } from 'svelte/reactivity';
+	import { addMinutes, addHours, startOfHour, format } from 'date-fns';
 
 	let showingModal = $state(false);
 	let title = $state('');
@@ -15,21 +17,35 @@
 	let isLoading = $state(false);
 	let error = $state('');
 
-	let result = $state(null);
+	import type { CreateMeetingResponse } from '$lib/api';
+
+	let result: CreateMeetingResponse | null = $state(null);
 	let copiedUrl = $state(false);
 	let copiedToken = $state(false);
 
-	// Set default times to next rounded 30 mins
+	let meetingCode = $state('');
+
+	function handleJoinSubmit(e: Event) {
+		e.preventDefault();
+		if (meetingCode.trim()) {
+			void goto(`/m/${meetingCode.trim()}`);
+		}
+	}
+
 	function setDefaultTimes() {
 		const now = new SvelteDate();
-		now.setMinutes(now.getMinutes() > 30 ? 60 : 30);
-		now.setSeconds(0);
-		now.setMilliseconds(0);
+		const currentMinutes = now.getMinutes();
+		const baseHour = startOfHour(now);
 
-		startsAt = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+		let startObj;
+		if (currentMinutes > 30) {
+			startObj = addHours(baseHour, 1);
+		} else {
+			startObj = addMinutes(baseHour, 30);
+		}
 
-		const end = new Date(now.getTime() + 60 * 60000); // +1 hour
-		endsAt = new Date(end.getTime() - end.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+		startsAt = format(startObj, "yyyy-MM-dd'T'HH:mm");
+		endsAt = format(addHours(startObj, 1), "yyyy-MM-dd'T'HH:mm");
 	}
 
 	function openModal() {
@@ -46,11 +62,24 @@
 			const startIso = new Date(startsAt).toISOString();
 			const endIso = new Date(endsAt).toISOString();
 
-			result = await createMeeting({
+			const response = await createMeeting({
 				title,
 				startsAt: startIso,
 				endsAt: endIso
 			});
+
+			const joinUrlPath = response.joinUrl.startsWith('/')
+				? response.joinUrl
+				: `/${response.joinUrl}`;
+			const fullJoinUrl =
+				typeof window !== 'undefined'
+					? `${window.location.origin}${joinUrlPath}`
+					: response.joinUrl;
+
+			result = {
+				...response,
+				joinUrl: fullJoinUrl
+			};
 		} catch (e: unknown) {
 			if (e instanceof Error) {
 				error = e.message;
@@ -103,21 +132,32 @@
 					{m.home_new_meeting()}
 				</Button>
 
-				<div class="relative w-full sm:w-72">
-					<label for="meeting-code" class="sr-only">
-						{m.home_enter_code_placeholder()}
-					</label>
-					<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-						<CalendarDays class="h-5 w-5 text-gray-400" />
+				<form class="relative flex w-full items-center gap-2 sm:w-auto" onsubmit={handleJoinSubmit}>
+					<div class="relative w-full sm:w-72">
+						<label for="meeting-code" class="sr-only">
+							{m.home_enter_code_placeholder()}
+						</label>
+						<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+							<CalendarDays class="h-5 w-5 text-gray-400" />
+						</div>
+						<input
+							id="meeting-code"
+							type="text"
+							bind:value={meetingCode}
+							placeholder={m.home_enter_code_placeholder()}
+							aria-label={m.home_enter_code_placeholder()}
+							class="block h-12 w-full rounded-md border border-gray-300 bg-white pl-10 text-gray-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+						/>
 					</div>
-					<input
-						id="meeting-code"
-						type="text"
-						placeholder={m.home_enter_code_placeholder()}
-						aria-label={m.home_enter_code_placeholder()}
-						class="block h-12 w-full rounded-md border border-gray-300 bg-white pl-10 text-gray-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-					/>
-				</div>
+					<Button
+						type="submit"
+						variant="ghost"
+						disabled={!meetingCode.trim()}
+						className="h-12 text-indigo-600 disabled:text-gray-400"
+					>
+						Join
+					</Button>
+				</form>
 			</div>
 		</div>
 	</main>

@@ -1,74 +1,54 @@
 # Google Meet Clone
 
-A full-stack clone of a video meeting app, built with a SvelteKit frontend and a Go API backend.
+## 1. Project Overview
 
-## Project Structure
+A full-stack clone of a video meeting application built with SvelteKit (Frontend) and Go (Backend API). It utilizes the LiveKit WebRTC framework to establish real-time audio and video communications.
 
-- `clients/web`: SvelteKit frontend
-- `servers/api`: Go API server
-- `infra`: infrastructure-related files
-- `docs`: project documentation
+![Home Page Preview](./assets/meeting-room.png)
+<br/>
+![Meeting Room Preview](./assets/room.png)
 
-## Requirements
+## 2. Running Locally
 
-- Node.js (use `pnpm` for the web client)
+Follow these steps to run the application on your local machine.
+
+### Requirements
+- Node.js (with `pnpm` as the package manager for the web client)
 - Go (for the API server)
-- Docker (for local Postgres)
+- Docker & Docker Compose (for local PostgreSQL and LiveKit infrastructure)
 
-## Quick Start
+### Setup Steps
 
-1. Install dependencies for the web client.
+1. **Initialize and start the infrastructure (Database, etc.)**
+   ```sh
+   make db-up
+   make migrate-up
+   ```
 
-```sh
-cd clients/web
-pnpm install
-```
+2. **Start the backend server (API)**
+   ```sh
+   make run-api
+   ```
 
-2. Start Postgres.
+3. **Start the frontend (Web Client)**
+   ```sh
+   cd clients/web
+   pnpm install
+   pnpm run dev
+   ```
+   After installing the dependencies, the application will typically be accessible at `http://localhost:5173`.
 
-```sh
-make db-up
-```
+## 3. Running in Dev Environment
 
-3. Run migrations.
+*WIP (Work In Progress)*
 
-```sh
-make migrate-up
-```
+## 4. Future Works
 
-4. Start the API server.
+The following features and improvements are planned for the future:
 
-```sh
-make run-api
-```
-
-5. Start the web app.
-
-```sh
-cd clients/web
-pnpm run dev
-```
-
-The app runs at `http://localhost:5173` by default.
-
-## Tests
-
-### Web
-
-```sh
-cd clients/web
-pnpm run lint
-pnpm run test:unit
-pnpm run test:e2e
-```
-
-### API
-
-```sh
-make test-api
-```
-
-## Notes
-
-- `docker-compose.yml` configures the local Postgres instance used by the API.
-- Update environment settings as needed for your local machine.
+- Camera background processing (e.g., Virtual Backgrounds using WebAssembly)
+- UI and UX improvements
+- Infrastructure management (Kubernetes deployment / LiveKit self-hosting compatibility)
+- Screen sharing functionality
+- System settings (Detailed Audio and Video configuration)
+- Authentication and User profiles

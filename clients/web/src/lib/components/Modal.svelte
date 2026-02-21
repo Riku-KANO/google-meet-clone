@@ -1,19 +1,15 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	let {
-		show = false,
-		title = '',
-		onClose,
-		closeLabel = 'Close',
-		children
-	}: {
+	interface Props {
 		show?: boolean;
 		title?: string;
 		onClose: () => void;
 		closeLabel?: string;
 		children?: Snippet;
-	} = $props();
+	}
+
+	let { show = false, title = '', onClose, closeLabel = 'Close', children }: Props = $props();
 	let dialog = $state<HTMLDivElement | null>(null);
 	const titleId = `modal-title-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -23,8 +19,8 @@
 		}
 	}
 
-	function handleBackdropKeydown(e: KeyboardEvent) {
-		if (e.key === 'Escape') {
+	function handleWindowKeydown(e: KeyboardEvent) {
+		if (show && e.key === 'Escape') {
 			onClose();
 		}
 	}
@@ -80,13 +76,13 @@
 	});
 </script>
 
+<svelte:window onkeydown={handleWindowKeydown} />
+
 {#if show}
 	<div
 		class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm transition-opacity"
-		role="button"
-		tabindex="0"
 		onclick={handleBackdropClick}
-		onkeydown={handleBackdropKeydown}
+		role="presentation"
 	>
 		<div
 			bind:this={dialog}
