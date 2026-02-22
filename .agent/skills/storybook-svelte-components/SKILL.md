@@ -74,3 +74,9 @@ CSF 3 (Component Story Format 3) を拡張した `@storybook/addon-svelte-csf` �
 ```
 
 ページコンポーネント（`+page.svelte`）用のStoryを作成する際は、必要に応じて SvelteKit 環境で使用されるMockデータ（`PageData` など）を `args` として渡し、実際の表示と状態変位をシミュレートしてください。
+
+## 4. Paraglide I18n と SvelteKit モックに関する注意
+
+- **多言語対応の即時反映:** Paraglide JS（`@inlang/paraglide-js`）はデフォルトでプレーンな関数を出力するため、言語切り替え時にSvelteの `$state` レベルのリアクティビティが発火しません。`.storybook/preview.ts`のデコレーター等で `setLocale` を呼び出した直後に `window.location.reload()` を発火させるなど、Storybookのプレビュー用iframeを強制リロードさせることで翻訳の即時切り替えをシミュレートします。
+- **SvelteKit `$page` ストアのモックとパーサーの制約:** SvelteKitの `$app/state` にある `page` ストアのエラーやステータス（例：`$page.status`, `$page.error`）をStorybook機能を使ってモックする場合 (`sveltekit_experimental`)、CSD3（`.stories.svelte`）の `<Story>` コンポーネントに直接複雑なオブジェクトを渡すと **ASTパースエラー (Unable to index)** でStorybookがクラッシュする既知のバグがあります。
+- **解決策:** ルーティングや `$page` を高度にモックする必要がある Story（例：`Error.stories.ts`）においては、無理に `.stories.svelte` 拡張子を利用せず、標準的な TypeScript の Storybook 書式（`.stories.ts`）にフォールバックして回避してください。また、StorybookからモックしづらいSvelte 5 `$app/state` の値は、UIコンポーネント側で任意にフォールバック可能な `$props()` (`let { status: propStatus } = $props(); status = $derived(propStatus ?? page.status)`) を定義することで安全に注入可能になります。

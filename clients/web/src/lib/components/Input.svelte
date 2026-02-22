@@ -11,7 +11,7 @@
 	}
 
 	let {
-		id = '',
+		id = 'input-' + Math.random().toString(36).slice(2),
 		label = '',
 		type = 'text',
 		placeholder = '',
@@ -20,13 +20,11 @@
 		required = false,
 		className = ''
 	}: Props = $props();
-
-	const uniqueId = $derived(id || `input-${Math.random().toString(36).substring(2, 9)}`);
 </script>
 
 <div class="flex flex-col gap-1.5 {className}">
 	{#if label}
-		<label for={uniqueId} class="text-sm font-medium text-gray-700">
+		<label for={id} class="text-sm font-medium text-gray-700">
 			{label}
 			{#if required}
 				<span class="text-red-500">*</span>
@@ -34,7 +32,7 @@
 		</label>
 	{/if}
 	<input
-		id={uniqueId}
+		{id}
 		{type}
 		aria-label={label || placeholder || 'input'}
 		{placeholder}

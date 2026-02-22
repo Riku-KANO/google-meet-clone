@@ -48,5 +48,13 @@
 	"meeting_left_title": "Saliste de la reunión",
 	"meeting_left_description": "La reunión terminó o te desconectaste.",
 	"rejoin": "Volver a unirse",
-	"return_home": "Volver a la pantalla principal"
+	"return_home": "Volver a la pantalla principal",
+	"error_404_title": "Página no encontrada",
+	"error_404_desc": "La página que buscas no existe o ha sido movida.",
+	"error_403_title": "Acceso denegado",
+	"error_403_desc": "No tienes permiso para acceder a esta página.",
+	"error_network_title": "Conexión perdida",
+	"error_network_desc": "Tenemos problemas para conectarnos al servidor. Verifica tu conexión a internet.",
+	"error_500_title": "Algo salió mal",
+	"error_500_desc": "Ocurrió un error inesperado. Hemos sido notificados y lo estamos investigando."
 }

@@ -196,7 +196,7 @@
 						/>
 						<Button
 							variant="secondary"
-							onClick={() => copyToClipboard(result!.joinUrl, 'url')}
+							onclick={() => copyToClipboard(result!.joinUrl, 'url')}
 							className="w-24 border-gray-300"
 						>
 							{#if copiedUrl}
@@ -232,7 +232,7 @@
 						/>
 						<Button
 							variant="secondary"
-							onClick={() => copyToClipboard(result!.hostToken, 'token')}
+							onclick={() => copyToClipboard(result!.hostToken, 'token')}
 							className="w-24 text-red-700 border-red-300 hover:bg-red-50 focus:ring-red-500"
 						>
 							{#if copiedToken}
@@ -246,7 +246,7 @@
 			</div>
 
 			<div class="flex justify-end pt-6">
-				<Button onClick={() => (showingModal = false)}>{m.done()}</Button>
+				<Button onclick={() => (showingModal = false)}>{m.done()}</Button>
 			</div>
 		</div>
 	{:else}
@@ -288,7 +288,7 @@
 			</div>
 
 			<div class="mt-6 flex justify-end gap-3 border-t border-gray-100 pt-6">
-				<Button variant="ghost" onClick={() => (showingModal = false)}>{m.cancel()}</Button>
+				<Button variant="ghost" onclick={() => (showingModal = false)}>{m.cancel()}</Button>
 				<Button type="submit" disabled={isLoading}>
 					{isLoading ? m.creating() : m.create_meeting()}
 				</Button>

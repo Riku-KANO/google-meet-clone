@@ -48,5 +48,13 @@
 	"meeting_left_title": "You left the meeting",
 	"meeting_left_description": "The meeting ended or you disconnected.",
 	"rejoin": "Rejoin",
-	"return_home": "Return to home screen"
+	"return_home": "Return to home screen",
+	"error_404_title": "Page Not Found",
+	"error_404_desc": "The page you are looking for doesn't exist or has been moved.",
+	"error_403_title": "Access Denied",
+	"error_403_desc": "You do not have permission to access this page.",
+	"error_network_title": "Connection Lost",
+	"error_network_desc": "We're having trouble connecting to the server. Please check your internet connection.",
+	"error_500_title": "Something went wrong",
+	"error_500_desc": "An unexpected error occurred. We've been notified and are looking into it."
 }

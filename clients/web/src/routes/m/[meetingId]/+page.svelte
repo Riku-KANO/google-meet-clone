@@ -235,7 +235,7 @@
 			>
 				<h2 class="mb-4 text-2xl font-bold text-red-400">{m.error_title()}</h2>
 				<p class="text-gray-300">{data.error}</p>
-				<Button className="mt-6" onClick={() => void goto('/')}>{m.go_home()}</Button>
+				<Button className="mt-6" onclick={() => void goto('/')}>{m.go_home()}</Button>
 			</div>
 		{:else if isEnded}
 			<!-- Redirect happens in onMount, but just in case -->
@@ -245,7 +245,7 @@
 				<h2 class="mb-4 text-2xl font-bold">{m.meeting_not_started()}</h2>
 				<p class="text-gray-300">{m.meeting_scheduled_for({ date: scheduledDate })}</p>
 				<p class="mt-4 text-sm text-gray-400">{m.meeting_join_window()}</p>
-				<Button className="mt-6" onClick={() => void goto('/')}>{m.go_home()}</Button>
+				<Button className="mt-6" onclick={() => void goto('/')}>{m.go_home()}</Button>
 			</div>
 		{:else if !joined}
 			<!-- Pre-Join Screen -->
@@ -347,7 +347,7 @@
 							<Button
 								size="lg"
 								className="flex-1 rounded-full text-base font-semibold"
-								onClick={handleJoinRoom}
+								onclick={handleJoinRoom}
 								disabled={isConnecting}
 								data-testid="ask-to-join-button"
 							>
@@ -357,7 +357,7 @@
 								variant="ghost"
 								size="lg"
 								className="hidden lg:flex"
-								onClick={() => {
+								onclick={() => {
 									stopLocalMedia();
 									void goto('/');
 								}}
@@ -401,16 +401,10 @@
 					<Button
 						variant="ghost"
 						className="text-red-400 hover:text-red-300"
-						onClick={handleDisconnect}>{m.leave_room()}</Button
+						onclick={handleDisconnect}>{m.leave_room()}</Button
 					>
 				</div>
 			</div>
 		{/if}
 	</main>
 </div>
-
-<style>
-	:global(.lk-room-container) {
-		background-color: #202124 !important;
-	}
-</style>
